@@ -1,13 +1,25 @@
+const crypto = require('crypto');
 const AppError = require('../utils/AppError');
 
-const verifyApiKey = (req, res, next) => {
-  const apiKey = req.headers['x-api-key'];
+// Perbandingan constant-time agar API Key tidak bisa ditebak lewat timing attack.
+const safeEqual = (a, b) => {
+  const bufA = Buffer.from(String(a));
+  const bufB = Buffer.from(String(b));
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+};
 
-  if (!apiKey) {
-    return next(new AppError('Header x-api-key wajib disertakan.', 401));
+const verifyApiKey = (req, res, next) => {
+  const expectedKey = process.env.EXTERNAL_API_KEY;
+  if (!expectedKey) {
+    return next(new AppError('EXTERNAL_API_KEY belum dikonfigurasi di server.', 500));
   }
 
-  if (apiKey !== process.env.EXTERNAL_API_KEY) {
+  const apiKey = req.headers['x-api-key'];
+  if (!apiKey) {
+    return next(new AppError('API Key tidak ditemukan. Sertakan header x-api-key.', 401));
+  }
+
+  if (!safeEqual(apiKey, expectedKey)) {
     return next(new AppError('API Key tidak valid.', 403));
   }
 

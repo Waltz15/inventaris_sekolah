@@ -53,9 +53,8 @@ const returnSchema = new mongoose.Schema({
   archived: { type: Boolean, default: false },
 });
 
-returnSchema.pre('save', function (next) {
+returnSchema.pre('save', function () {
   this.updated_at = new Date();
-  next();
 });
 
 module.exports = mongoose.model('Return', returnSchema);

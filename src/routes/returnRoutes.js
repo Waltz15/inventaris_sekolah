@@ -2,26 +2,17 @@ const express = require('express');
 const router = express.Router();
 const returnController = require('../controllers/returnController');
 const { protect, restrictTo } = require('../middlewares/authMiddleware');
-const { validateObjectId, requireFields } = require('../middlewares/validateMiddleware');
+const { validate, validateObjectId } = require('../middlewares/validateMiddleware');
+const { createReturnRules, listReturnRules } = require('../validators/returnValidator');
 
 router.use(protect);
 
-// User routes
-router.post(
-  '/',
-  restrictTo('user'),
-  requireFields('loanId'),
-  returnController.createReturn
-);
-router.get('/my', restrictTo('user'), returnController.getMyReturns);
+// User
+router.post('/', restrictTo('user'), validate(createReturnRules), returnController.createReturn);
+router.get('/my', restrictTo('user'), validate(listReturnRules), returnController.getMyReturns);
 
-// Admin routes
-router.get('/', restrictTo('admin'), returnController.getAllReturns);
-router.patch(
-  '/:id/verify',
-  restrictTo('admin'),
-  validateObjectId('id'),
-  returnController.verifyReturn
-);
+// Admin
+router.get('/', restrictTo('admin'), validate(listReturnRules), returnController.getAllReturns);
+router.patch('/:id/verify', restrictTo('admin'), validateObjectId('id'), returnController.verifyReturn);
 
 module.exports = router;

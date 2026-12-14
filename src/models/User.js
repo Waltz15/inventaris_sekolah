@@ -28,11 +28,11 @@ const userSchema = new mongoose.Schema({
   archived: { type: Boolean, default: false },
 });
 
-userSchema.pre('save', async function (next) {
+// Mongoose 9: hook tidak lagi menerima callback next(), cukup pakai async function.
+userSchema.pre('save', async function () {
   this.updated_at = new Date();
-  if (!this.isModified('password')) return next();
+  if (!this.isModified('password')) return;
   this.password = await bcrypt.hash(this.password, 12);
-  next();
 });
 
 userSchema.methods.comparePassword = async function (candidatePassword) {

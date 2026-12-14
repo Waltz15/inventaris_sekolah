@@ -11,19 +11,19 @@ const signToken = (user) => {
   );
 };
 
-const registerUser = async ({ name, email, password, role }) => {
+// Field role dari body sengaja diabaikan: registrasi publik SELALU menjadi 'user'.
+// Akun admin dibuat lewat seed (npm run seed) atau langsung di database.
+const registerUser = async ({ name, email, password }) => {
   const existingUser = await User.findOne({ email: email.toLowerCase().trim(), archived: false });
   if (existingUser) {
     throw new AppError('Email sudah terdaftar.', 409);
   }
 
-  const safeRole = role === 'admin' ? 'admin' : 'user';
-
   const user = await User.create({
     name,
     email,
     password,
-    role: safeRole,
+    role: 'user',
     created_by: 'self-register',
     updated_by: 'self-register',
   });
@@ -50,10 +50,6 @@ const registerUser = async ({ name, email, password, role }) => {
 };
 
 const loginUser = async ({ email, password }) => {
-  if (!email || !password) {
-    throw new AppError('Email dan password wajib diisi.', 400);
-  }
-
   const user = await User.findOne({ email: email.toLowerCase().trim(), archived: false }).select('+password');
   if (!user || !(await user.comparePassword(password))) {
     throw new AppError('Email atau password salah.', 401);

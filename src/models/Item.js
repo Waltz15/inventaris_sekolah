@@ -26,9 +26,8 @@ const itemSchema = new mongoose.Schema({
   archived: { type: Boolean, default: false },
 });
 
-itemSchema.pre('save', function (next) {
+itemSchema.pre('save', function () {
   this.updated_at = new Date();
-  next();
 });
 
 module.exports = mongoose.model('Item', itemSchema);

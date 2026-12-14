@@ -28,9 +28,8 @@ const activityLogSchema = new mongoose.Schema({
   archived: { type: Boolean, default: false },
 });
 
-activityLogSchema.pre('save', function (next) {
+activityLogSchema.pre('save', function () {
   this.updated_at = new Date();
-  next();
 });
 
 module.exports = mongoose.model('ActivityLog', activityLogSchema);

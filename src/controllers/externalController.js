@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const User = require('../models/User');
 const activityLogService = require('../services/activityLogService');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/AppError');
@@ -6,12 +6,10 @@ const AppError = require('../utils/AppError');
 const createExternalActivity = catchAsync(async (req, res, next) => {
   const { userId, activityType, description } = req.body;
 
-  if (!userId || !activityType) {
-    return next(new AppError('userId dan activityType wajib diisi.', 400));
-  }
-
-  if (!mongoose.Types.ObjectId.isValid(userId)) {
-    return next(new AppError('Format userId tidak valid.', 400));
+  // Validasi format sudah dilakukan oleh externalValidator; di sini pastikan user-nya ada.
+  const user = await User.findOne({ _id: userId, archived: false });
+  if (!user) {
+    return next(new AppError('User dengan userId tersebut tidak ditemukan.', 404));
   }
 
   const log = await activityLogService.createLog({

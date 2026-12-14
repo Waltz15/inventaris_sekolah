@@ -1,4 +1,4 @@
-const { connectTestDB, clearDB, mongoose } = require('./setup');
+const { connectTestDB, disconnectTestDB, clearDB, mongoose } = require('./setup');
 const request = require('supertest');
 const app = require('../src/app');
 const User = require('../src/models/User');
@@ -50,10 +50,10 @@ describe('School Inventory API', () => {
       name: 'Proyektor Uji', description: 'Stok terbatas untuk tes', stock: 2, condition: 'good', category: categoryId,
     });
     itemId = itemRes.body.data.item._id;
-  });
+  }, 300000); // timeout panjang: pertama kali, binary MongoDB diunduh dulu
 
   afterAll(async () => {
-    await mongoose.connection.close();
+    await disconnectTestDB();
   });
 
   describe('Auth', () => {

@@ -66,7 +66,7 @@ File `.env` **tidak boleh di-commit** (sudah ada di `.gitignore`). Salin dari `.
 | `FINE_PER_DAY` | | Denda per hari keterlambatan (default 5000) |
 | `EXTERNAL_RATE_LIMIT` | | Maks request callback per 15 menit (default 100) |
 | `OVERDUE_CHECK_INTERVAL_MINUTES` | | Interval job pengecekan overdue (default 60) |
-| `MONGO_URI_TEST` | | Database khusus test (default `mongodb://127.0.0.1:27017/school_inventory_test`) |
+| `MONGO_URI_TEST` | | Database khusus test. Kosongkan untuk memakai MongoDB di memori (disarankan) |
 
 ## Seed Data
 
@@ -160,12 +160,19 @@ Status code: `200` OK, `201` dibuat, `400` validasi gagal / transisi status tida
 
 ## Testing
 
-Test **menghapus seluruh isi database test**, jadi selalu memakai database terpisah (`MONGO_URI_TEST`,
-nama database wajib mengandung kata `test`). Test akan menolak berjalan di database utama.
-
 ```bash
 npm test
 ```
+
+**Tidak perlu install MongoDB.** Secara default test memakai MongoDB sementara di memori
+([mongodb-memory-server](https://github.com/typegoose/mongodb-memory-server)), jadi database asli tidak tersentuh.
+Pertama kali dijalankan, binary MongoDB (~100 MB) diunduh otomatis lalu di-cache, jadi run pertama lebih lama.
+
+Kalau mau memakai database sendiri, isi `MONGO_URI_TEST` di `.env`. Isi database itu akan **dihapus**,
+jadi nama database wajib mengandung kata `test` (test akan menolak berjalan di database utama).
+
+Peringatan `ExperimentalWarning: VM Modules` saat test itu normal: flag tersebut dibutuhkan agar
+driver MongoDB 7 bisa berjalan di Jest.
 
 Cakupan test: register tidak bisa menjadi admin, hash password, validasi input, search/filter/sort/pagination,
 stok tidak cukup (409), alur lengkap pinjam–kembali beserta perubahan stok, larangan lompat status,

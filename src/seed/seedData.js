@@ -105,7 +105,14 @@ const seed = async () => {
     console.log('Mode --fresh: seluruh data lama dihapus.');
   }
 
-  await Promise.all([User.init(), Category.init(), Item.init()]);
+  // Samakan index di database dengan schema saat ini. Ini juga menghapus index lama
+  // yang sudah tidak dipakai (mis. index unik "name_1" dari versi awal kategori).
+  for (const Model of [User, Category, Item, Loan, Return, ActivityLog]) {
+    const dropped = await Model.syncIndexes();
+    if (dropped.length > 0) {
+      console.log(`~ Index lama di ${Model.collection.name} dihapus: ${dropped.join(', ')}`);
+    }
+  }
 
   for (const u of users) {
     let user = await User.findOne({ email: u.email });

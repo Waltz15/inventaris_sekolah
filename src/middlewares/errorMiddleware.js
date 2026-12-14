@@ -1,8 +1,6 @@
 const AppError = require('../utils/AppError');
 
-const handleCastErrorDB = (err) => {
-  return new AppError(`Nilai ${err.value} tidak valid untuk field ${err.path}.`, 400);
-};
+const handleCastErrorDB = (err) => new AppError(`Nilai ${err.value} tidak valid untuk field ${err.path}.`, 400);
 
 const handleDuplicateFieldsDB = (err) => {
   const field = Object.keys(err.keyValue || {})[0] || 'field';
@@ -14,30 +12,40 @@ const handleValidationErrorDB = (err) => {
   return new AppError(`Validasi gagal: ${messages.join('. ')}`, 400);
 };
 
-const handleJWTError = () => {
-  return new AppError('Token tidak valid. Silakan login kembali.', 401);
-};
+const handleJWTError = () => new AppError('Token tidak valid. Silakan login kembali.', 401);
+const handleJWTExpiredError = () => new AppError('Token sudah kedaluwarsa. Silakan login kembali.', 401);
+const handleJSONParseError = () => new AppError('Format JSON pada body request tidak valid.', 400);
 
-const handleJWTExpiredError = () => {
-  return new AppError('Token sudah kedaluwarsa. Silakan login kembali.', 401);
-};
-
+// eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
-  err.statusCode = err.statusCode || 500;
-  err.status = err.status || 'error';
+  let error = err;
 
-  let error = { ...err, message: err.message, name: err.name };
+  if (err.name === 'CastError') error = handleCastErrorDB(err);
+  else if (err.code === 11000) error = handleDuplicateFieldsDB(err);
+  else if (err.name === 'ValidationError') error = handleValidationErrorDB(err);
+  else if (err.name === 'JsonWebTokenError') error = handleJWTError();
+  else if (err.name === 'TokenExpiredError') error = handleJWTExpiredError();
+  else if (err.type === 'entity.parse.failed') error = handleJSONParseError();
+  else if (err.type === 'entity.too.large') error = new AppError('Ukuran body request terlalu besar.', 413);
 
-  if (error.name === 'CastError') error = handleCastErrorDB(error);
-  if (error.code === 11000) error = handleDuplicateFieldsDB(error);
-  if (error.name === 'ValidationError') error = handleValidationErrorDB(error);
-  if (error.name === 'JsonWebTokenError') error = handleJWTError();
-  if (error.name === 'TokenExpiredError') error = handleJWTExpiredError();
+  const statusCode = error.statusCode || 500;
+  const isOperational = error.isOperational === true;
 
-  res.status(error.statusCode).json({
-    status: error.status,
-    message: error.message || 'Terjadi kesalahan pada server.',
-  });
+  // Error tak terduga (bug) dicatat lengkap di server, tapi detailnya
+  // tidak dibocorkan ke client.
+  if (!isOperational) {
+    console.error('UNEXPECTED ERROR:', err);
+  }
+
+  const body = {
+    status: `${statusCode}`.startsWith('4') ? 'fail' : 'error',
+    message: isOperational ? error.message : 'Terjadi kesalahan pada server.',
+  };
+  if (process.env.NODE_ENV === 'development' && !isOperational) {
+    body.detail = err.message;
+  }
+
+  res.status(statusCode).json(body);
 };
 
 module.exports = errorHandler;

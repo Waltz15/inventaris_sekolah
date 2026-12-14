@@ -1,13 +1,18 @@
 const Item = require('../models/Item');
 const Category = require('../models/Category');
+const Loan = require('../models/Loan');
 const AppError = require('../utils/AppError');
 const activityLogService = require('./activityLogService');
+const escapeRegex = require('../utils/escapeRegex');
+const { getPagination, buildPaginationMeta } = require('../utils/pagination');
+
+const ACTIVE_LOAN_STATUSES = ['pending', 'approved', 'borrowed', 'overdue'];
 
 const getAllItems = async (query = {}) => {
   const filter = { archived: false };
 
   if (query.search && String(query.search).trim() !== '') {
-    const keyword = String(query.search).trim();
+    const keyword = escapeRegex(String(query.search).trim());
     filter.$or = [
       { name: { $regex: keyword, $options: 'i' } },
       { description: { $regex: keyword, $options: 'i' } },
@@ -34,9 +39,10 @@ const getAllItems = async (query = {}) => {
     }
   }
 
-  const page = Math.max(parseInt(query.page, 10) || 1, 1);
-  const limit = Math.min(Math.max(parseInt(query.limit, 10) || 10, 1), 100);
-  const skip = (page - 1) * limit;
+  // _id sebagai tie-breaker agar urutan pagination stabil saat nilai sort sama
+  sortOption._id = 1;
+
+  const { page, limit, skip } = getPagination(query);
 
   const [items, total] = await Promise.all([
     Item.find(filter)
@@ -49,12 +55,7 @@ const getAllItems = async (query = {}) => {
 
   return {
     items,
-    pagination: {
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    },
+    pagination: buildPaginationMeta(total, page, limit),
   };
 };
 
@@ -73,8 +74,8 @@ const createItem = async (data, actorId) => {
   }
 
   const stock = Number(data.stock);
-  if (Number.isNaN(stock) || stock < 0) {
-    throw new AppError('Jumlah stok harus berupa angka dan tidak boleh negatif.', 400);
+  if (!Number.isInteger(stock) || stock < 0) {
+    throw new AppError('Jumlah stok harus berupa bilangan bulat dan tidak boleh negatif.', 400);
   }
 
   const item = await Item.create({
@@ -116,8 +117,8 @@ const updateItem = async (id, data, actorId) => {
 
   if (data.stock !== undefined) {
     const stock = Number(data.stock);
-    if (Number.isNaN(stock) || stock < 0) {
-      throw new AppError('Jumlah stok harus berupa angka dan tidak boleh negatif.', 400);
+    if (!Number.isInteger(stock) || stock < 0) {
+      throw new AppError('Jumlah stok harus berupa bilangan bulat dan tidak boleh negatif.', 400);
     }
     item.stock = stock;
   }
@@ -145,6 +146,20 @@ const deleteItem = async (id, actorId) => {
   const item = await Item.findOne({ _id: id, archived: false });
   if (!item) {
     throw new AppError('Barang tidak ditemukan.', 404);
+  }
+
+  // Barang yang masih dalam proses pinjam tidak boleh diarsipkan,
+  // karena pengembalian stoknya nanti tidak akan bisa diproses.
+  const activeLoans = await Loan.countDocuments({
+    item: item._id,
+    status: { $in: ACTIVE_LOAN_STATUSES },
+    archived: false,
+  });
+  if (activeLoans > 0) {
+    throw new AppError(
+      `Barang masih memiliki ${activeLoans} peminjaman yang belum selesai, tidak dapat diarsipkan.`,
+      409
+    );
   }
 
   item.archived = true;

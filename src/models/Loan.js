@@ -38,6 +38,18 @@ const loanSchema = new mongoose.Schema({
     enum: ['pending', 'approved', 'borrowed', 'returned', 'rejected', 'overdue'],
     default: 'pending',
   },
+  approvedAt: { type: Date, default: null },
+  borrowedAt: { type: Date, default: null },
+  returnedAt: { type: Date, default: null },
+  statusHistory: [
+    {
+      _id: false,
+      status: { type: String, required: true },
+      changedBy: { type: String, required: true },
+      changedAt: { type: Date, default: Date.now },
+      note: { type: String, default: '' },
+    },
+  ],
   adminNote: {
     type: String,
     trim: true,
@@ -50,9 +62,11 @@ const loanSchema = new mongoose.Schema({
   archived: { type: Boolean, default: false },
 });
 
-loanSchema.pre('save', function (next) {
+loanSchema.pre('save', function () {
   this.updated_at = new Date();
-  next();
 });
+
+loanSchema.index({ status: 1, dueDate: 1 });
+loanSchema.index({ user: 1, created_at: -1 });
 
 module.exports = mongoose.model('Loan', loanSchema);

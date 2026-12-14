@@ -10,13 +10,21 @@ const AppError = require('./utils/AppError');
 
 const app = express();
 
-app.use(helmet());
+// CSP helmet dimatikan khusus halaman Swagger UI agar asetnya bisa dimuat.
+app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors());
 if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('dev'));
 }
 app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
+// Express 5 tidak lagi mengisi req.body = {} saat request tidak punya body.
+// Pastikan selalu berupa objek agar validasi menghasilkan 400, bukan crash 500.
+app.use((req, res, next) => {
+  if (req.body === undefined) req.body = {};
+  next();
+});
 
 app.get('/', (req, res) => {
   res.status(200).json({
@@ -26,7 +34,8 @@ app.get('/', (req, res) => {
   });
 });
 
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.get('/api-docs.json', (req, res) => res.json(swaggerSpec));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, { swaggerOptions: { persistAuthorization: true } }));
 app.use('/api', routes);
 
 app.use((req, res, next) => {

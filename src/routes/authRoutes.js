@@ -2,10 +2,11 @@ const express = require('express');
 const router = express.Router();
 const authController = require('../controllers/authController');
 const { protect } = require('../middlewares/authMiddleware');
-const { requireFields } = require('../middlewares/validateMiddleware');
+const { validate } = require('../middlewares/validateMiddleware');
+const { registerRules, loginRules } = require('../validators/authValidator');
 
-router.post('/register', requireFields('name', 'email', 'password'), authController.register);
-router.post('/login', requireFields('email', 'password'), authController.login);
+router.post('/register', validate(registerRules), authController.register);
+router.post('/login', validate(loginRules), authController.login);
 router.get('/me', protect, authController.getMe);
 
 module.exports = router;

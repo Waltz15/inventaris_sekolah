@@ -18,7 +18,12 @@ categorySchema.pre('save', function () {
 // supaya kategori yang sudah dihapus (soft delete) bisa dibuat ulang.
 categorySchema.index(
   { name: 1 },
-  { unique: true, partialFilterExpression: { archived: false }, collation: { locale: 'en', strength: 2 } }
+  {
+    name: 'name_unique_active',
+    unique: true,
+    partialFilterExpression: { archived: false },
+    collation: { locale: 'en', strength: 2 },
+  }
 );
 
 module.exports = mongoose.model('Category', categorySchema);

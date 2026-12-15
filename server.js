@@ -24,7 +24,12 @@ const runOverdueCheck = async () => {
 };
 
 const start = async () => {
-  await connectDB();
+  try {
+    await connectDB();
+  } catch (error) {
+    console.error(`MongoDB connection error: ${error.message}`);
+    process.exit(1);
+  }
 
   const server = app.listen(PORT, () => {
     console.log(`Server berjalan di http://localhost:${PORT}`);

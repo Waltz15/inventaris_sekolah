@@ -158,6 +158,26 @@ Status code: `200` OK, `201` dibuat, `400` validasi gagal / transisi status tida
 `401` belum login / API Key tidak ada, `403` role tidak sesuai / API Key salah, `404` tidak ditemukan,
 `409` konflik (duplikat, stok tidak cukup, data sedang dipakai), `429` rate limit, `500` error server.
 
+## Deploy ke Vercel
+
+Project sudah disiapkan untuk Vercel: `api/index.js` (entry point serverless) dan `vercel.json`.
+Untuk di komputer sendiri tetap pakai `npm run dev` / `npm start`.
+
+1. **MongoDB Atlas → Network Access → Add IP Address → Allow Access from Anywhere (`0.0.0.0/0`).**
+   IP server Vercel berubah-ubah, jadi tanpa ini koneksi database akan ditolak.
+2. Buka [vercel.com/new](https://vercel.com/new), login dengan GitHub, pilih repository ini, lalu **Import**.
+3. Di bagian **Environment Variables**, isi: `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `EXTERNAL_API_KEY`
+   (nilainya sama seperti `.env`; file `.env` tidak ikut ter-upload). Lalu klik **Deploy**.
+4. Setelah selesai, buka `https://<nama-project>.vercel.app/api-docs`.
+
+Setiap `git push` ke `main` akan otomatis di-deploy ulang oleh Vercel.
+
+Catatan serverless:
+- Job pengecekan overdue berkala (`setInterval` di `server.js`) tidak berjalan di Vercel. Status overdue tetap
+  diperbarui otomatis setiap kali data peminjaman dibaca atau pengembalian diajukan.
+- Rate limit endpoint external dihitung per instance server, jadi di Vercel sifatnya perkiraan.
+- Seed data tetap dijalankan dari komputer sendiri (`npm run seed`) ke database Atlas yang sama.
+
 ## Testing
 
 ```bash

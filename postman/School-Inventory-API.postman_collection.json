@@ -1,5 +1,6 @@
 {
   "info": {
+    "_postman_id": "20309110-9e45-4257-af01-457c6c92ef7a",
     "name": "School Inventory API",
     "description": "Collection REST API Sistem Inventaris Sekolah.\n\n**Variabel environment yang dibutuhkan:**\n- `baseUrl` — contoh `http://localhost:3000` atau `https://<project>.vercel.app` (tanpa garis miring di akhir)\n- `apiKey` — sama dengan `EXTERNAL_API_KEY` di `.env`\n- `adminEmail` / `adminPassword` — opsional, default akun seed `admin@sekolah.sch.id` / `admin123`\n\nToken (`adminToken`, `userToken`) dan id (`categoryId`, `itemId`, `loanId`, `returnId`, ...) disimpan otomatis oleh script test, jadi tidak perlu copy-paste.\n\n**Cara pakai:** jalankan `npm run seed` sekali, lalu klik kanan collection → **Run collection** untuk menjalankan seluruh alur dari atas ke bawah. Bisa juga dijalankan satu per satu sesuai urutan folder.\n\nCollection ini membuat user, kategori, dan barang baru dengan nama unik setiap kali dijalankan, lalu mengarsipkannya di folder terakhir (Cleanup), jadi aman dijalankan berulang kali.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"

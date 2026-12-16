@@ -158,6 +158,21 @@ Status code: `200` OK, `201` dibuat, `400` validasi gagal / transisi status tida
 `401` belum login / API Key tidak ada, `403` role tidak sesuai / API Key salah, `404` tidak ditemukan,
 `409` konflik (duplikat, stok tidak cukup, data sedang dipakai), `429` rate limit, `500` error server.
 
+## Postman
+
+Collection ada di `postman/School-Inventory-API.postman_collection.json` (64 request, lengkap dengan test otomatis).
+
+1. Postman → **Import** → pilih file collection tersebut.
+2. Di environment Postman, pastikan ada variabel:
+   - `baseUrl` → `http://localhost:3000` atau `https://<project>.vercel.app` (tanpa `/` di akhir)
+   - `apiKey` → sama dengan `EXTERNAL_API_KEY`
+   - opsional `adminEmail` / `adminPassword` (default akun seed `admin@sekolah.sch.id` / `admin123`)
+3. Klik kanan collection → **Run collection** → **Run**. Seluruh alur berjalan berurutan: auth, kategori,
+   barang, peminjaman, pengembalian, callback eksternal, activity log, error handling, lalu cleanup.
+
+Token dan id disimpan otomatis oleh script test, jadi tidak perlu copy-paste. Data yang dibuat memakai nama unik
+dan diarsipkan di akhir, sehingga collection aman dijalankan berulang kali.
+
 ## Deploy ke Vercel
 
 Project sudah disiapkan untuk Vercel: `api/index.js` (entry point serverless) dan `vercel.json`.

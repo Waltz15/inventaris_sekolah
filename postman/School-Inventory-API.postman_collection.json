@@ -1,5 +1,6 @@
 {
   "info": {
+    "_postman_id": "20309110-9e45-4257-af01-457c6c92ef7a",
     "name": "School Inventory API",
     "description": "Collection REST API Sistem Inventaris Sekolah.\n\n**Variabel environment yang dibutuhkan:**\n- `baseUrl` — contoh `http://localhost:3000` atau `https://<project>.vercel.app` (tanpa garis miring di akhir)\n- `apiKey` — sama dengan `EXTERNAL_API_KEY` di `.env`\n- `adminEmail` / `adminPassword` — opsional, default akun seed `admin@sekolah.sch.id` / `admin123`\n\nToken (`adminToken`, `userToken`) dan id (`categoryId`, `itemId`, `loanId`, `returnId`, ...) disimpan otomatis oleh script test, jadi tidak perlu copy-paste.\n\n**Cara pakai:** jalankan `npm run seed` sekali, lalu klik kanan collection → **Run collection** untuk menjalankan seluruh alur dari atas ke bawah. Bisa juga dijalankan satu per satu sesuai urutan folder.\n\nCollection ini membuat user, kategori, dan barang baru dengan nama unik setiap kali dijalankan, lalu mengarsipkannya di folder terakhir (Cleanup), jadi aman dijalankan berulang kali.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -160,11 +161,13 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "const json = pm.response.json();",
-                  "pm.test('Role tetap user walau body mengirim role admin', () => pm.expect(json.data.user.role).to.eql('user'));",
-                  "pm.test('Password tidak dikembalikan', () => pm.expect(json.data.user.password).to.be.undefined);",
-                  "pm.collectionVariables.set('userId', json.data.user._id);",
-                  "pm.collectionVariables.set('userToken', json.data.token);"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "pm.test('Role tetap user walau body mengirim role admin', () => pm.expect(resData.user.role).to.eql('user'));",
+                  "pm.test('Password tidak dikembalikan', () => pm.expect(resData.user.password).to.be.undefined);",
+                  "if (resData.user) pm.collectionVariables.set('userId', resData.user._id);",
+                  "if (resData.token) pm.collectionVariables.set('userToken', resData.token);"
                 ]
               }
             },
@@ -313,9 +316,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "const json = pm.response.json();",
-                  "pm.test('Role admin', () => pm.expect(json.data.user.role).to.eql('admin'));",
-                  "pm.collectionVariables.set('adminToken', json.data.token);"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "pm.test('Role admin', () => pm.expect(resData.user.role).to.eql('admin'));",
+                  "if (resData.token) pm.collectionVariables.set('adminToken', resData.token);"
                 ]
               }
             }
@@ -362,7 +367,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set('userToken', pm.response.json().data.token);"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "if (resData.token) pm.collectionVariables.set('userToken', resData.token);"
                 ]
               }
             }
@@ -448,7 +456,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Email sesuai', () => pm.expect(pm.response.json().data.user.email).to.eql(pm.collectionVariables.get('userEmail')));"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "pm.test('Email sesuai', () => pm.expect(resData.user.email).to.eql(pm.collectionVariables.get('userEmail')));"
                 ]
               }
             }
@@ -570,7 +581,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('categoryId', pm.response.json().data.category._id);"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "if (resData.category) pm.collectionVariables.set('categoryId', resData.category._id);"
                 ]
               }
             },
@@ -891,9 +905,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "const item = pm.response.json().data.item;",
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "const item = resData.item || {};",
                   "pm.test('Stok awal 2', () => pm.expect(item.stock).to.eql(2));",
-                  "pm.collectionVariables.set('itemId', item._id);"
+                  "if (item) pm.collectionVariables.set('itemId', item._id);"
                 ]
               }
             }
@@ -1004,9 +1021,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "const json = pm.response.json();",
-                  "pm.test('Ada pagination', () => pm.expect(json.pagination).to.include.keys('total', 'page', 'limit', 'totalPages'));",
-                  "pm.test('Barang baru ditemukan', () => pm.expect(json.data.items.map((i) => i._id)).to.include(pm.collectionVariables.get('itemId')));"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "pm.test('Ada pagination', () => pm.expect(resBody.pagination).to.include.keys('total', 'page', 'limit', 'totalPages'));",
+                  "pm.test('Barang baru ditemukan', () => pm.expect((resData.items || []).map((i) => i._id)).to.include(pm.collectionVariables.get('itemId')));"
                 ]
               }
             }
@@ -1052,7 +1071,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Maksimal 5 data', () => pm.expect(pm.response.json().data.items.length).to.be.at.most(5));"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "pm.test('Maksimal 5 data', () => pm.expect((resData.items || []).length).to.be.at.most(5));"
                 ]
               }
             }
@@ -1475,13 +1497,16 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "const loan = pm.response.json().data.loan;",
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "const loan = resData.loan || {};",
                   "pm.test('Status awal pending', () => pm.expect(loan.status).to.eql('pending'));",
                   "pm.test('Snapshot nama & kategori tersimpan', () => {",
                   "  pm.expect(loan.itemSnapshot.name).to.eql('Gitar Akustik Yamaha F310');",
                   "  pm.expect(loan.itemSnapshot.categoryName).to.eql(pm.collectionVariables.get('categoryName'));",
                   "});",
-                  "pm.collectionVariables.set('loanId', loan._id);"
+                  "if (loan) pm.collectionVariables.set('loanId', loan._id);"
                 ]
               }
             }
@@ -1534,7 +1559,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('rejectLoanId', pm.response.json().data.loan._id);"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "if (resData.loan) pm.collectionVariables.set('rejectLoanId', resData.loan._id);"
                 ]
               }
             }
@@ -1589,7 +1617,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Semua loan milik user ini', () => pm.response.json().data.loans.forEach((l) => pm.expect(l.user._id).to.eql(pm.collectionVariables.get('userId'))));"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "pm.test('Semua loan milik user ini', () => (resData.loans || []).forEach((l) => pm.expect(l.user._id).to.eql(pm.collectionVariables.get('userId'))));"
                 ]
               }
             }
@@ -1814,7 +1845,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Status rejected', () => pm.expect(pm.response.json().data.loan.status).to.eql('rejected'));"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "pm.test('Status rejected', () => pm.expect(resData.loan.status).to.eql('rejected'));"
                 ]
               }
             }
@@ -1924,7 +1958,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Status approved', () => pm.expect(pm.response.json().data.loan.status).to.eql('approved'));"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "pm.test('Status approved', () => pm.expect(resData.loan.status).to.eql('approved'));"
                 ]
               }
             }
@@ -1957,7 +1994,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Stok berkurang 2 → 0', () => pm.expect(pm.response.json().data.item.stock).to.eql(0));"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "pm.test('Stok berkurang 2 → 0', () => pm.expect(resData.item.stock).to.eql(0));"
                 ]
               }
             }
@@ -2117,7 +2157,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Status borrowed', () => pm.expect(pm.response.json().data.loan.status).to.eql('borrowed'));"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "pm.test('Status borrowed', () => pm.expect(resData.loan.status).to.eql('borrowed'));"
                 ]
               }
             }
@@ -2231,10 +2274,13 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "const ret = pm.response.json().data.return;",
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "const ret = resData.return || {};",
                   "pm.test('Status pending', () => pm.expect(ret.status).to.eql('pending'));",
                   "pm.test('Tidak terlambat, denda 0', () => pm.expect(ret.fineAmount).to.eql(0));",
-                  "pm.collectionVariables.set('returnId', ret._id);"
+                  "if (ret) pm.collectionVariables.set('returnId', ret._id);"
                 ]
               }
             }
@@ -2418,7 +2464,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "const ret = pm.response.json().data.return;",
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "const ret = resData.return || {};",
                   "pm.test('Return verified', () => pm.expect(ret.status).to.eql('verified'));",
                   "pm.test('Loan menjadi returned', () => pm.expect(ret.loan.status).to.eql('returned'));"
                 ]
@@ -2453,7 +2502,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Stok kembali 0 → 2', () => pm.expect(pm.response.json().data.item.stock).to.eql(2));"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "pm.test('Stok kembali 0 → 2', () => pm.expect(resData.item.stock).to.eql(2));"
                 ]
               }
             }
@@ -2647,7 +2699,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
-                  "const log = pm.response.json().data.log;",
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "const log = resData.log || {};",
                   "pm.test('Sumber external', () => pm.expect(log.source).to.eql('external'));",
                   "pm.test('created_by external-system', () => pm.expect(log.created_by).to.eql('external-system'));"
                 ]
@@ -2828,7 +2883,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Log callback eksternal muncul', () => pm.expect(pm.response.json().data.logs.length).to.be.at.least(1));"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "pm.test('Log callback eksternal muncul', () => pm.expect((resData.logs || []).length).to.be.at.least(1));"
                 ]
               }
             }
@@ -2868,7 +2926,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "const types = pm.response.json().data.logs.map((l) => l.activityType);",
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "const types = (resData.logs || []).map((l) => l.activityType);",
                   "pm.test('Tercatat register, login, pinjam, kembali', () => pm.expect(types).to.include.members(['register', 'login', 'create_loan', 'create_return', 'verify_return']));"
                 ]
               }
@@ -3023,7 +3084,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('archived = true', () => pm.expect(pm.response.json().data.item.archived).to.eql(true));"
+                  "// Helper: ambil data response dengan aman",
+                  "const resBody = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const resData = resBody.data || {};",
+                  "pm.test('archived = true', () => pm.expect(resData.item.archived).to.eql(true));"
                 ]
               }
             }

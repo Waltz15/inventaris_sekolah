@@ -16,6 +16,21 @@ tercatat di activity log, dan sistem eksternal sekolah dapat mengirim callback m
 - Nilai plus: **denda keterlambatan**, **overdue otomatis**, **soft delete**, **notifikasi (simulasi console)**
 - Dokumentasi **Swagger** di `/api-docs`, automated test dengan Jest + Supertest
 
+## Teknologi
+
+| Kategori | Teknologi |
+|---|---|
+| Runtime | Node.js 18+ (diuji di Node.js 22) |
+| Framework | Express 5 |
+| Database | MongoDB / MongoDB Atlas + Mongoose 9 |
+| Autentikasi | JSON Web Token (`jsonwebtoken`), hash password `bcryptjs` |
+| Validasi | `express-validator` 7 |
+| Keamanan | `helmet`, `cors`, `express-rate-limit` 8, API Key dengan perbandingan timing-safe |
+| Dokumentasi API | OpenAPI 3 + Swagger UI |
+| Logging | `morgan` (HTTP log), activity log di database |
+| Testing | Jest 30, Supertest, mongodb-memory-server |
+| Tools | Nodemon, Postman / Newman, Vercel (deploy) |
+
 ## Struktur Folder
 
 ```
@@ -31,7 +46,9 @@ src/
   models/                 # schema Mongoose (6 collection)
   seed/seedData.js        # data contoh
   utils/                  # AppError, catchAsync, pagination, escapeRegex
-tests/                    # integration test
+api/index.js              # entry point serverless untuk Vercel
+tests/                    # integration test (Jest + Supertest)
+postman/                  # Postman collection
 ```
 
 Alur request: `route → middleware (auth/role/validasi) → controller → service → model`.
@@ -39,7 +56,7 @@ Validasi & pengurangan stok ada di **service**, bukan di controller.
 
 ## Instalasi
 
-Prasyarat: Node.js 18+ dan MongoDB (lokal atau MongoDB Atlas).
+Prasyarat: Node.js 18+, npm, Git, dan MongoDB (lokal atau MongoDB Atlas).
 
 ```bash
 git clone https://github.com/Waltz15/inventaris_sekolah.git
@@ -50,7 +67,29 @@ npm run seed              # isi data contoh
 npm run dev               # atau: npm start
 ```
 
-Buka dokumentasi API di **http://localhost:3000/api-docs**.
+## Menjalankan Aplikasi
+
+| Perintah | Kegunaan |
+|---|---|
+| `npm run dev` | Mode development, server restart otomatis saat file berubah (nodemon) |
+| `npm start` | Mode production |
+| `npm run seed` | Mengisi data contoh (kategori, barang, akun) |
+| `npm test` | Menjalankan seluruh automated test |
+
+Jika berhasil, terminal menampilkan `MongoDB Connected: ...` dan `Server berjalan di http://localhost:3000`.
+Cek dengan membuka `http://localhost:3000/` (health check).
+
+## Dokumentasi API
+
+| Dokumentasi | Lokasi |
+|---|---|
+| Swagger UI (interaktif) | http://localhost:3000/api-docs |
+| Spesifikasi OpenAPI (JSON) | http://localhost:3000/api-docs.json |
+| Swagger UI versi online | `https://<nama-project>.vercel.app/api-docs` (setelah deploy, lihat bagian Deploy ke Vercel) |
+| Postman collection | [`postman/School-Inventory-API.postman_collection.json`](postman/School-Inventory-API.postman_collection.json) |
+
+Di Swagger, klik **Authorize** lalu isi `bearerAuth` dengan token dari `POST /api/auth/login`
+untuk endpoint yang butuh login, dan `apiKeyAuth` dengan `EXTERNAL_API_KEY` untuk endpoint eksternal.
 
 ## Environment Variable
 
@@ -209,7 +248,16 @@ jadi nama database wajib mengandung kata `test` (test akan menolak berjalan di d
 Peringatan `ExperimentalWarning: VM Modules` saat test itu normal: flag tersebut dibutuhkan agar
 driver MongoDB 7 bisa berjalan di Jest.
 
+Hasil terakhir: **29 test passed**. Postman collection (Newman): **64 request, 89 assertion, 0 gagal**.
+
 Cakupan test: register tidak bisa menjadi admin, hash password, validasi input, search/filter/sort/pagination,
 stok tidak cukup (409), alur lengkap pinjam–kembali beserta perubahan stok, larangan lompat status,
 approve & verifikasi bersamaan (stok tidak negatif / tidak bertambah dua kali), snapshot data,
 overdue otomatis + denda, API Key, filter activity log, dan field wajib di semua collection.
+
+## Keamanan
+
+- Secret (`MONGO_URI`, `JWT_SECRET`, `EXTERNAL_API_KEY`) hanya disimpan di `.env`, tidak pernah di kode.
+- `.env` dan `node_modules/` tercantum di `.gitignore` dan tidak ikut ter-commit.
+- Password disimpan dalam bentuk hash bcrypt, tidak pernah dikembalikan di response.
+- Error tak terduga tidak menampilkan detail internal ke klien.
